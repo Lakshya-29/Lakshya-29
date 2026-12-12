@@ -1,6 +1,5 @@
 <img src="cards/v8-banner.svg" width="100%" alt="Lakshya Agarwal, full-stack developer">
 
-<img align="right" src="https://github.com/Lakshya-29.png" width="170" alt="Lakshya's avatar">
 
 ## Connect with me 😇
 
