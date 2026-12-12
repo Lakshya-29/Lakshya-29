@@ -45,6 +45,20 @@ jobs:
               }
             }' > /tmp/contributions.json
           mv /tmp/contributions.json data/contributions.json
+          gh api graphql -F login="$LOGIN" -f query='
+            query($login: String!) {
+              user(login: $login) {
+                repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
+                  totalCount
+                  nodes { stargazerCount languages(first: 10) { edges { size node { name color } } } }
+                }
+                contributionsCollection { totalCommitContributions }
+                pullRequests { totalCount }
+                issues { totalCount }
+                repositoriesContributedTo { totalCount }
+              }
+            }' > /tmp/stats.json
+          mv /tmp/stats.json data/stats.json
 
       - name: Render cards
         run: |
@@ -55,7 +69,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cards data/contributions.json
+          git add cards data
           git diff --cached --quiet || { git commit -m "chore: refresh profile cards" && git push; }
 
       - name: Generate contribution snake
@@ -64,7 +78,7 @@ jobs:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?color_snake=#F1ECE1&color_dots=#171D27,#3D3A33,#6E6046,#A38B5C,#DCC48E
+            dist/github-contribution-grid-snake-dark.svg?color_snake=#FF5FD2&color_dots=#161B22,#3B1D6E,#6D28D9,#8B5CF6,#C4B5FD
 
       - name: Publish snake
         uses: crazy-max/ghaction-github-pages@v4
