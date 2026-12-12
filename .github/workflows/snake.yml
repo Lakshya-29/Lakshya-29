@@ -18,6 +18,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch contribution data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOGIN: ${{ github.repository_owner }}
+        run: |
+          month=$(TZ=Asia/Kolkata date +%Y-%m-01)
+          from="$(date -d "$month -11 months" +%F)T00:00:00+05:30"
+          mkdir -p data
+          gh api graphql -F login="$LOGIN" -F from="$from" -f query='
+            query($login: String!, $from: DateTime!) {
+              user(login: $login) {
+                contributionsCollection(from: $from) {
+                  contributionCalendar {
+                    weeks { contributionDays { date contributionCount contributionLevel } }
+                  }
+                }
+              }
+            }' > /tmp/contributions.json
+          mv /tmp/contributions.json data/contributions.json
+
+      - name: Render cards
+        run: |
+          pip install fonttools
+          python scripts/render_cards.py
+
+      - name: Commit cards
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cards data/contributions.json
+          git diff --cached --quiet || { git commit -m "chore: refresh profile cards" && git push; }
+
       - name: Generate contribution snake
         uses: Platane/snk/svg-only@v3
         with:
