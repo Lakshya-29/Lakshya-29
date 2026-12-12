@@ -31,11 +31,11 @@ REPOS = [
      "desc": "Machine learning project that identifies bird species from environmental audio recordings.",
      "tags": ["Python", "Audio Processing", "Feature Extraction"]},
 ]
-BG, TILE, BORDER = "#0D1117", "#161B22", "#312E81"
-INDIGO, VIOLET, BRIGHT, BLUE = "#4C1D95", "#6D28D9", "#A78BFA", "#2563EB"
-TEXT, WHITE = "#C9D1D9", "#FFFFFF"
-LEVELS = {"NONE": TILE, "FIRST_QUARTILE": "#312E81", "SECOND_QUARTILE": "#5B21B6",
-          "THIRD_QUARTILE": "#7C3AED", "FOURTH_QUARTILE": BRIGHT}
+BG, TILE, BORDER = "#0F131A", "#171D27", "#2A3342"
+INDIGO, VIOLET, BRIGHT, BLUE = "#3A4556", "#66758E", "#D4B981", "#C9A96E"  # navy, slate, champagne
+TEXT, WHITE, AMBER = "#B9C0CC", "#F1ECE1", "#C9A96E"
+LEVELS = {"NONE": TILE, "FIRST_QUARTILE": "#3D3A33", "SECOND_QUARTILE": "#6E6046",
+          "THIRD_QUARTILE": "#A38B5C", "FOURTH_QUARTILE": "#DCC48E"}
 # ------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,8 +88,13 @@ def font_face(weight, chars):
 
 
 def write(slug, w, h, title, body):
-    if SAMPLE and slug in ("activity", "graph"):
-        body += text(w - 24, 38, "SAMPLE DATA", 11, "#F59E0B", True, "end")
+    if SAMPLE and slug in ("activity", "trends"):
+        body += text(w - 24, 68, "SAMPLE DATA", 11, "#F59E0B", True, "end")
+    bar = "".join(f'<circle cx="{18+i*16}" cy="15" r="5" fill="{c}"/>'
+                  for i, c in enumerate((AMBER, VIOLET, INDIGO)))
+    bar += f'<path d="M1 30H{w-1}" stroke="{BORDER}"/>' + text(w - 14, 20, f"{slug}.sh", 11, BRIGHT, anchor="end")
+    body = bar + f'<g transform="translate(0 30)">{body}</g>'
+    h += 30
     chars = "".join(sorted(set(
         "".join(part.split("<")[0] for part in body.split(">"))
         .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">"))))
@@ -217,7 +222,7 @@ def activity(days, today):
         x = 36 + i * 65
         h = max(3, round(v / top * 110))
         body += (f'<rect x="{x}" y="{282-h}" width="44" height="{h}" rx="4" '
-                 f'fill="{BRIGHT if i == 11 else VIOLET}"{anim("grow", 1.8 + i * .05)}/>')
+                 f'fill="{AMBER if i == 11 else VIOLET}"{anim("grow", 1.8 + i * .05)}/>')
         body += text(x + 22, 302, f"{m:%b}", 12, anchor="middle")
         if s:
             body += group(text(x + 22, 275 - h, str(v), 12, WHITE, anchor="middle"), "fade", 2.2 + i * .05)
@@ -229,33 +234,38 @@ def activity(days, today):
     write("activity", 840, 320, title, body)
 
 
-def graph(days, today):
-    start = month_starts(today)[0]
-    first = start - timedelta((start.weekday() + 1) % 7)  # weeks begin on Sunday
-    cols = {}
-    d = start
-    while d <= today:
-        col, row = divmod((d - first).days, 7)
-        level = (days or {}).get(d, (0, "NONE"))[1]
-        cols.setdefault(col, "")
-        cols[col] += f'<rect x="{23+col*15}" y="{62+row*15}" width="12" height="12" rx="3" fill="{LEVELS[level]}"/>'
-        d += timedelta(1)
-    total = sum(c for c, _ in (days or {}).values())
-    head = (f"{total} contributions in the last 12 months" if days is not None
-            else "Contribution graph · waiting for the first Action run")
-    body = group(text(23, 38, head, 18, WHITE, True), "rise", 3.4)
-    body += "".join(group(cells, "fade", 3.6 + col * .02) for col, cells in cols.items())
-    body += text(23, 190, "Less", 11)
-    body += "".join(f'<rect x="{58+i*15}" y="180" width="12" height="12" rx="3" fill="{c}"/>'
-                    for i, c in enumerate(LEVELS.values()))
-    body += text(137, 190, "More", 11)
-    write("graph", 840, 206, head, body)
+def trends(days, today):
+    """Weekday totals (bars) and running total over 12 months (line)."""
+    days = days or {}
+    week = [sum(c for k, (c, _) in days.items() if k.weekday() == i) for i in range(7)]
+    top = max(week) or 1
+    body = group(text(28, 40, "By weekday", 18, WHITE, True) + text(420, 40, "Running total", 18, WHITE, True),
+                 "rise", .2)
+    for i, (name, v) in enumerate(zip("Mon Tue Wed Thu Fri Sat Sun".split(), week)):
+        x, h = 30 + i * 50, max(3, round(v / top * 110))
+        body += (f'<rect x="{x}" y="{184-h}" width="32" height="{h}" rx="4" '
+                 f'fill="{AMBER if v == top else VIOLET}"{anim("grow", .4 + i * .06)}/>')
+        body += text(x + 16, 202, name, 11, anchor="middle")
+        body += text(x + 16, 177 - h, str(v), 11, WHITE, anchor="middle")
+    total, running = 0, []
+    for k in sorted(days):
+        total += days[k][0]
+        running.append(total)
+    if total:
+        step = 392 / max(1, len(running) - 1)
+        line = " ".join(f"{420+i*step:.1f},{184-v/total*120:.1f}" for i, v in enumerate(running))
+        body += f'<polygon points="420,184 {line} 812,184" fill="{VIOLET}" opacity=".25"{anim("fade", 1)}/>'
+        body += (f'<polyline points="{line}" fill="none" stroke="{AMBER}" stroke-width="2.5" '
+                 f'pathLength="100"{anim("draw", .8)}/>')
+    body += text(812, 40, str(total), 18, AMBER, True, "end") + text(420, 202, "12 months ago", 11)
+    body += text(812, 202, "today", 11, anchor="end")
+    write("trends", 840, 220, f"{total} contributions. By weekday, Monday first: {week}", body)
 
 
 def preview_page():
     img = lambda slug, w="100%": f'<img src="{slug}.svg" width="{w}">'
-    rows = [img("hero"), " ".join(img(t[0], "32.5%") for t in TILES), img("activity")]
-    rows += [img(f"repo-{r['slug']}") for r in REPOS] + [img("graph")]
+    rows = [img("hero"), " ".join(img(t[0], "32.5%") for t in TILES), img("activity"), img("trends")]
+    rows += [img(f"repo-{r['slug']}") for r in REPOS]
     (OUT / "index.html").write_text(
         '<!doctype html><meta charset="utf-8"><title>README preview</title>'
         '<body style="background:#0d1117;max-width:846px;margin:24px auto">'
@@ -270,7 +280,7 @@ def main():
     tiles()
     activity(days, today)
     repos()
-    graph(days, today)
+    trends(days, today)
     if STATIC:
         preview_page()
     print(f"wrote cards to {OUT}")

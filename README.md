@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <img src="cards/trends.svg" width="100%" alt="Contributions by weekday and running total">
+</p>
+
+<p align="center">
   <a href="https://github.com/parijain1705/PaperMind"><img src="cards/repo-papermind.svg" width="100%" alt="PaperMind: Research platform for working with academic papers through structured summaries, annotations and research workflows."></a>
 </p>
 
@@ -27,5 +31,5 @@
 </p>
 
 <p align="center">
-  <img src="cards/graph.svg" width="100%" alt="Contribution graph for the last 12 months">
+  <img src="https://raw.githubusercontent.com/Lakshya-29/Lakshya-29/output/github-contribution-grid-snake-dark.svg" width="100%" alt="Snake eating my contribution graph">
 </p>
